@@ -22,7 +22,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import io.debezium.runtime.CapturingSchemaChange;
 import io.debezium.runtime.SchemaChange;
 import io.quarkus.debezium.engine.schemachange.SchemaChangeInvoker;
-import io.quarkus.test.QuarkusUnitTest;
+import io.quarkus.test.QuarkusExtensionTest;
 
 /**
  * Each {@link CapturingSchemaChange} method is turned into a {@link SchemaChangeInvoker} that delegates to the bean method.
@@ -36,7 +36,7 @@ public class CapturingSchemaChangeDiscoveryTest {
     SchemaChangeHandler handler;
 
     @RegisterExtension
-    static final QuarkusUnitTest setup = new QuarkusUnitTest()
+    static final QuarkusExtensionTest setup = new QuarkusExtensionTest()
             .withApplicationRoot((jar) -> jar.addClasses(SchemaChangeHandler.class))
             .overrideConfigKey("quarkus.debezium.engine.autostart", "false")
             .overrideConfigKey("quarkus.debezium.name", "schemachange")

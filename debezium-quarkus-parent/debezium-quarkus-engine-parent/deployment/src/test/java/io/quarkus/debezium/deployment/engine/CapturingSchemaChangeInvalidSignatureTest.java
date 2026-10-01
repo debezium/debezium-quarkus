@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import io.debezium.runtime.CapturingSchemaChange;
-import io.quarkus.test.QuarkusUnitTest;
+import io.quarkus.test.QuarkusExtensionTest;
 
 /**
  * The annotated method must take a {@link io.debezium.runtime.SchemaChange}: any other parameter must fail the build.
@@ -23,7 +23,7 @@ import io.quarkus.test.QuarkusUnitTest;
 public class CapturingSchemaChangeInvalidSignatureTest {
 
     @RegisterExtension
-    static final QuarkusUnitTest setup = new QuarkusUnitTest()
+    static final QuarkusExtensionTest setup = new QuarkusExtensionTest()
             .withApplicationRoot((jar) -> jar.addClasses(InvalidSignatureHandler.class))
             .overrideConfigKey("quarkus.debezium.engine.autostart", "false")
             .overrideConfigKey("quarkus.debezium.name", "schemachange")
