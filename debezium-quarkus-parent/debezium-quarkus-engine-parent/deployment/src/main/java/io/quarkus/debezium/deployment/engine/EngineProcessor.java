@@ -155,6 +155,9 @@ public class EngineProcessor {
     public static final String DEBEZIUM_CONNECTOR_PACKAGE = "debezium-connector";
 
     private static final String TRACING_PACKAGE = "io.debezium.transforms.tracing.";
+    private static final Set<String> TRACING_DEPENDENT_CLASSES = Set.of(
+            "io.debezium.transforms.outbox.EventRouter",
+            "io.debezium.connector.mongodb.transforms.outbox.MongoEventRouter");
 
     /**
      * Types whose implementations are loaded through a {@link ServiceLoader}.
@@ -427,7 +430,8 @@ public class EngineProcessor {
     }
 
     private static boolean isOptionalDependencyPresent(Capabilities capabilities, String className) {
-        return !className.startsWith(TRACING_PACKAGE) || capabilities.isPresent(Capability.OPENTELEMETRY_TRACER);
+        final boolean dependsOnTracing = className.startsWith(TRACING_PACKAGE) || TRACING_DEPENDENT_CLASSES.contains(className);
+        return !dependsOnTracing || capabilities.isPresent(Capability.OPENTELEMETRY_TRACER);
     }
 
     private Index indexDebeziumDependencies(CurateOutcomeBuildItem curateOutcomeBuildItem) {
