@@ -144,6 +144,8 @@ import io.quarkus.deployment.builditem.nativeimage.ReflectiveClassBuildItem;
 import io.quarkus.deployment.pkg.builditem.CurateOutcomeBuildItem;
 import io.quarkus.deployment.pkg.steps.NativeOrNativeSourcesBuild;
 import io.quarkus.deployment.recording.RecorderContext;
+import io.quarkus.maven.dependency.ResolvedDependency;
+import io.quarkus.paths.PathVisit;
 
 public class EngineProcessor {
 
@@ -440,17 +442,20 @@ public class EngineProcessor {
                 .getRuntimeDependencies()
                 .stream()
                 .filter(dependency -> dependency.getGroupId().equals(DEBEZIUM_GROUP_ID) || dependency.getGroupId().startsWith(DEBEZIUM_GROUP_ID + "."))
-                .forEach(dependency -> dependency.getContentTree().walk(visit -> {
-                    if (visit.getRelativePath("/").endsWith(".class")) {
-                        try (InputStream stream = Files.newInputStream(visit.getPath())) {
-                            indexer.index(stream);
-                        }
-                        catch (IOException e) {
-                            throw new UncheckedIOException("Failed to index " + visit.getPath(), e);
-                        }
-                    }
-                }));
+                .map(ResolvedDependency::getContentTree)
+                .forEach(contentTree -> contentTree.walk(visit -> indexClass(indexer, visit)));
         return indexer.complete();
+    }
+
+    private static void indexClass(Indexer indexer, PathVisit visit) {
+        if (visit.getRelativePath("/").endsWith(".class")) {
+            try (InputStream stream = Files.newInputStream(visit.getPath())) {
+                indexer.index(stream);
+            }
+            catch (IOException e) {
+                throw new UncheckedIOException("Failed to index " + visit.getPath(), e);
+            }
+        }
     }
 
     @BuildStep(onlyIf = NativeOrNativeSourcesBuild.class)
