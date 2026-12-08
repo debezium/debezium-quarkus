@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import io.debezium.doc.FixFor;
+import io.debezium.engine.DebeziumEngine.CommittedOffsets;
 import io.debezium.runtime.events.Engine;
 import io.debezium.runtime.events.OffsetsCommittedEvent;
 import io.quarkus.debezium.testsuite.deployment.SuiteTags;
@@ -75,6 +76,18 @@ public class OffsetsCommittedEventTest {
         assertThat(handler.engines()).containsOnly("default");
     }
 
+    @Test
+    @FixFor("debezium/dbz#3265")
+    @DisplayName("should tell the offsets that each commit stored")
+    void shouldTellTheOffsetsThatEachCommitStored() {
+        given().await()
+                .atMost(TestSuiteConfigurations.TIMEOUT, TimeUnit.SECONDS)
+                .untilAsserted(() -> assertThat(handler.commits()).isNotEmpty());
+
+        assertThat(handler.commits()).allSatisfy(commit -> assertThat(commit.offsets()).isNotEmpty());
+        assertThat(handler.commits()).extracting(CommittedOffsets::id).isSorted().doesNotHaveDuplicates();
+    }
+
     private static Path offsetsFile() {
         Path file = Path.of("target", "debezium-offsets-committed", "offsets.dat");
         try {
@@ -91,9 +104,11 @@ public class OffsetsCommittedEventTest {
     static class OffsetsCommittedHandler {
         private final List<Boolean> offsetsStoredWhenFired = new CopyOnWriteArrayList<>();
         private final List<String> engines = new CopyOnWriteArrayList<>();
+        private final List<CommittedOffsets> commits = new CopyOnWriteArrayList<>();
 
         public void committed(@Observes OffsetsCommittedEvent event) throws IOException {
             offsetsStoredWhenFired.add(Files.exists(OFFSETS) && Files.size(OFFSETS) > 0);
+            commits.add(event.getCommittedOffsets());
         }
 
         public void committedByDefault(@Observes @Engine("default") OffsetsCommittedEvent event) {
@@ -106,6 +121,10 @@ public class OffsetsCommittedEventTest {
 
         public List<String> engines() {
             return engines;
+        }
+
+        public List<CommittedOffsets> commits() {
+            return commits;
         }
     }
 }
