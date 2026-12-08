@@ -12,6 +12,7 @@ import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
+import io.debezium.engine.DebeziumEngine.CommittedOffsets;
 import io.debezium.engine.DebeziumEngine.CompletionCallback;
 import io.debezium.engine.DebeziumEngine.ConnectorCallback;
 import io.debezium.runtime.Debezium;
@@ -101,10 +102,10 @@ public class DefaultStateHandler implements StateHandler {
             }
 
             @Override
-            public void offsetsCommitted() {
+            public void offsetsCommitted(CommittedOffsets committed) {
                 DefaultEngine.Literal
                         .selectDefault(offsetsCommitted.select(Engine.Literal.of(engineManifest.id())), engineManifest)
-                        .fire(new OffsetsCommittedEvent(engine));
+                        .fire(new OffsetsCommittedEvent(engine, committed));
             }
 
             private void changeState(EngineManifest manifest, DebeziumStatus.State newState) {
