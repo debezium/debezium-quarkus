@@ -7,6 +7,7 @@ package io.debezium.runtime;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import org.apache.kafka.connect.source.SourceRecord;
 
@@ -30,5 +31,17 @@ public interface BatchEvent {
 
     default <H> List<Header<H>> headers() {
         return Collections.emptyList();
+    }
+
+    /**
+     * Tells the position of the event in the source, which stays the same when the connector sends the event again after a
+     * restart, so a consumer that writes the events to a system of its own can recognize an event it already wrote. See
+     * {@link io.debezium.engine.ChangeEvent#eventPosition()}.
+     *
+     * @return the position, or empty when there is none: for snapshot reads, for connectors that do not tell positions, and
+     *         unless {@code event.position.enabled} is set
+     */
+    default Optional<String> eventPosition() {
+        return Optional.empty();
     }
 }
