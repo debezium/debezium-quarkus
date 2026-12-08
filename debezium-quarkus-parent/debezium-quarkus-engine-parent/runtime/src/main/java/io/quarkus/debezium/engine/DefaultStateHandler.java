@@ -12,6 +12,7 @@ import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
+import io.debezium.engine.DebeziumEngine.CommittedOffsets;
 import io.debezium.engine.DebeziumEngine.CompletionCallback;
 import io.debezium.engine.DebeziumEngine.ConnectorCallback;
 import io.debezium.runtime.Debezium;
@@ -22,6 +23,7 @@ import io.debezium.runtime.events.ConnectorStoppedEvent;
 import io.debezium.runtime.events.DebeziumCompletionEvent;
 import io.debezium.runtime.events.DefaultEngine;
 import io.debezium.runtime.events.Engine;
+import io.debezium.runtime.events.OffsetsCommittedEvent;
 import io.debezium.runtime.events.PollingStartedEvent;
 import io.debezium.runtime.events.PollingStoppedEvent;
 import io.debezium.runtime.events.TasksStartedEvent;
@@ -46,6 +48,8 @@ public class DefaultStateHandler implements StateHandler {
     Event<PollingStartedEvent> pollingStarted;
     @Inject
     Event<PollingStoppedEvent> pollingStopped;
+    @Inject
+    Event<OffsetsCommittedEvent> offsetsCommitted;
     @Inject
     Event<DebeziumCompletionEvent> completed;
 
@@ -95,6 +99,13 @@ public class DefaultStateHandler implements StateHandler {
                 DefaultEngine.Literal
                         .selectDefault(pollingStopped.select(Engine.Literal.of(engineManifest.id())), engineManifest)
                         .fire(new PollingStoppedEvent(engine));
+            }
+
+            @Override
+            public void offsetsCommitted(CommittedOffsets committed) {
+                DefaultEngine.Literal
+                        .selectDefault(offsetsCommitted.select(Engine.Literal.of(engineManifest.id())), engineManifest)
+                        .fire(new OffsetsCommittedEvent(engine, committed));
             }
 
             private void changeState(EngineManifest manifest, DebeziumStatus.State newState) {
