@@ -306,6 +306,11 @@ public final class DefaultChangeConsumerFactory implements ChangeConsumerFactory
         }
 
         @Override
+        public Optional<String> eventPosition() {
+            return record.eventPosition();
+        }
+
+        @Override
         public void commit() {
             try {
                 committer.markProcessed(record);
