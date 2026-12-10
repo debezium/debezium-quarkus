@@ -13,6 +13,7 @@ import org.jboss.jandex.AnnotationInstance;
 import org.jboss.jandex.DotName;
 import org.jboss.jandex.MethodInfo;
 
+import io.debezium.engine.DebeziumEngine;
 import io.debezium.runtime.Capturing;
 import io.debezium.runtime.CapturingFilterStrategy;
 import io.debezium.runtime.CapturingSchemaChange;
@@ -34,6 +35,8 @@ public class DebeziumDotNames {
     public static final DotName CAPTURING_FILTER_STRATEGY = DotName.createSimple(CapturingFilterStrategy.class.getName());
     public static final DotName SHUTDOWN_CONDITION = DotName.createSimple(ShutdownCondition.class.getName());
     public static final DotName CAPTURING_SCHEMA_CHANGE = DotName.createSimple(CapturingSchemaChange.class.getName());
+    public static final DotName COMMIT_PARTICIPANT = DotName.createSimple(DebeziumEngine.CommitParticipant.class.getName());
+    public static final DotName TRANSACTIONAL_COMMIT_PARTICIPANT = DotName.createSimple(DebeziumEngine.TransactionalCommitParticipant.class.getName());
     public static final List<DotName> dotNames = List.of(CAPTURING, POST_PROCESSING, CUSTOM_CONVERTER, SHUTDOWN_CONDITION, CAPTURING_SCHEMA_CHANGE);
 
     public boolean filter(BeanInfo info) {

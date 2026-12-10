@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import io.debezium.config.Configuration;
 import io.debezium.embedded.async.ConvertingAsyncEngineBuilderFactory;
 import io.debezium.engine.DebeziumEngine;
+import io.debezium.engine.DebeziumEngine.CommitParticipant;
 import io.debezium.runtime.Connector;
 import io.debezium.runtime.DebeziumSerialization;
 import io.debezium.runtime.DebeziumStatus;
@@ -41,7 +42,8 @@ public class DebeziumWithCustomSerialization extends RunnableDebezium {
                                            Connector connector,
                                            StateHandler stateHandler,
                                            EngineManifest engineManifest,
-                                           List<ShutdownInvoker> shutdown) {
+                                           List<ShutdownInvoker> shutdown,
+                                           List<CommitParticipant> participants) {
         this.configuration = configuration;
         this.connector = connector;
         this.stateHandler = stateHandler;
@@ -53,7 +55,7 @@ public class DebeziumWithCustomSerialization extends RunnableDebezium {
                     debeziumSerialization.getHeaderFormat().getName(),
                     debeziumSerialization.getKeyFormat().getName(),
                     debeziumSerialization.getValueFormat().getName());
-            return ShutdownInvokers.apply(DebeziumEngine.create(debeziumSerialization.getKeyFormat(),
+            return ShutdownInvokers.apply(CommitParticipants.using(DebeziumEngine.create(debeziumSerialization.getKeyFormat(),
                     debeziumSerialization.getValueFormat(),
                     debeziumSerialization.getHeaderFormat(),
                     configuration.getOrDefault("engine.factory", ConvertingAsyncEngineBuilderFactory.class.getName()))
@@ -63,7 +65,7 @@ public class DebeziumWithCustomSerialization extends RunnableDebezium {
                             .with(Configuration.from(configuration))
                             .build().asProperties())
                     .using(this.stateHandler.connectorCallback(engineManifest, this))
-                    .using(this.stateHandler.completionCallback(engineManifest, this))
+                    .using(this.stateHandler.completionCallback(engineManifest, this)), participants)
                     .notifying(batchConsumer), shutdown)
                     .build();
         };
