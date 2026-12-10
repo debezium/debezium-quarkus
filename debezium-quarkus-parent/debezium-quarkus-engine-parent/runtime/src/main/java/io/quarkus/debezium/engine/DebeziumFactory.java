@@ -9,9 +9,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import jakarta.enterprise.inject.Any;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 
+import io.debezium.engine.DebeziumEngine.CommitParticipant;
 import io.debezium.runtime.Connector;
 import io.debezium.runtime.Debezium;
 import io.debezium.runtime.DebeziumSerialization;
@@ -32,6 +34,7 @@ public class DebeziumFactory {
     private final ChangeConsumerFactory changeConsumerHandler;
     private final Instance<ShutdownInvoker> shutdownInvokers;
     private final Instance<SchemaChangeInvoker> schemaChangeInvokers;
+    private final Instance<CommitParticipant> commitParticipants;
 
     @Inject
     public DebeziumFactory(
@@ -41,7 +44,8 @@ public class DebeziumFactory {
                            SourceRecordConsumerHandler sourceRecordConsumerHandler,
                            ChangeConsumerFactory changeConsumerHandler,
                            Instance<ShutdownInvoker> shutdownInvokers,
-                           Instance<SchemaChangeInvoker> schemaChangeInvokers) {
+                           Instance<SchemaChangeInvoker> schemaChangeInvokers,
+                           @Any Instance<CommitParticipant> commitParticipants) {
         this.serializations = serializations;
         this.stateHandler = stateHandler;
         this.sourceRecordConsumerHandler = sourceRecordConsumerHandler;
@@ -51,12 +55,14 @@ public class DebeziumFactory {
         this.changeConsumerHandler = changeConsumerHandler;
         this.shutdownInvokers = shutdownInvokers;
         this.schemaChangeInvokers = schemaChangeInvokers;
+        this.commitParticipants = commitParticipants;
     }
 
     public Debezium get(Connector connector, MultiEngineConfiguration engine) {
         List<ShutdownInvoker> shutdown = shutdownInvokers.stream().toList();
         EngineManifest engineManifest = new EngineManifest(engine.engineId());
         List<SchemaChangeInvoker> schemaChange = SchemaChangeInvokers.select(engineManifest, engine.configuration(), schemaChangeInvokers.stream().toList());
+        List<CommitParticipant> participants = CommitParticipants.select(commitParticipants, engineManifest);
 
         if (serializations.isResolvable() && changeConsumerHandler != null) {
             List<DebeziumSerialization<?, ?, ?>> serializations = this.serializations
@@ -75,7 +81,8 @@ public class DebeziumFactory {
                     connector,
                     stateHandler,
                     engineManifest,
-                    shutdown);
+                    shutdown,
+                    participants);
         }
 
         ComposeConfigurationEnhancer enhancer = new ComposeConfigurationEnhancer(engine.configuration(),
@@ -90,7 +97,8 @@ public class DebeziumFactory {
                     connector,
                     stateHandler,
                     engineManifest,
-                    shutdown);
+                    shutdown,
+                    participants);
         }
 
         return new SourceRecordDebezium(
@@ -99,7 +107,8 @@ public class DebeziumFactory {
                 connector,
                 SchemaChangeInvokers.apply(sourceRecordConsumerHandler.get(engineManifest), engineManifest, schemaChange),
                 engineManifest,
-                shutdown);
+                shutdown,
+                participants);
     }
 
     private class ComposeConfigurationEnhancer {
