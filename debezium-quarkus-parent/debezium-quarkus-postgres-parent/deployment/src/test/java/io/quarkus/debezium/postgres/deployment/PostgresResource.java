@@ -14,7 +14,7 @@ import org.testcontainers.utility.DockerImageName;
 
 public class PostgresResource {
 
-    private static final String POSTGRES_IMAGE = "quay.io/debezium/postgres:15";
+    private static final String POSTGRES_IMAGE = "quay.io/debezium/postgres:16";
 
     private static final DockerImageName POSTGRES_DOCKER_IMAGE_NAME = DockerImageName.parse(POSTGRES_IMAGE)
             .asCompatibleSubstituteFor("postgres");
