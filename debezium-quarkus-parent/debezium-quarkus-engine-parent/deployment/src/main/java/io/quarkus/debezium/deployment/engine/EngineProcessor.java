@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.ServiceLoader;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -68,6 +69,7 @@ import io.debezium.relational.TableMappingStorage;
 import io.debezium.relational.history.SchemaHistory;
 import io.debezium.runtime.CapturingFilterStrategy;
 import io.debezium.runtime.DebeziumConnectorRegistry;
+import io.debezium.runtime.EngineManifest;
 import io.debezium.runtime.FieldFilterStrategy;
 import io.debezium.runtime.ShutdownCondition.Phase;
 import io.debezium.runtime.configuration.DebeziumEngineBuildTimeConfiguration;
@@ -892,6 +894,41 @@ public class EngineProcessor {
                 UnremovableBeanBuildItem.beanTypes(SourceInfoStructMaker.class),
                 UnremovableBeanBuildItem.beanTypes(TransactionMetadataFactory.class),
                 UnremovableBeanBuildItem.beanTypes(TableMappingStorage.class));
+    }
+
+    /**
+     * Keeps the {@code CommitParticipant} beans, which the engine gets from the CDI container, and checks them at build time: an
+     * engine accepts at most one transactional participant, so the build fails when two beans of the same engine are transactional.
+     * The engine would reject them at start, after the application was built.
+     */
+    @BuildStep
+    public List<UnremovableBeanBuildItem> commitParticipants(BeanDiscoveryFinishedBuildItem beans) {
+        List<BeanInfo> participants = beans.beanStream()
+                .withBeanType(DebeziumDotNames.COMMIT_PARTICIPANT)
+                .collect();
+
+        participants.stream()
+                .filter(bean -> hasType(bean, DebeziumDotNames.TRANSACTIONAL_COMMIT_PARTICIPANT))
+                .collect(Collectors.groupingBy(EngineProcessor::commitParticipantEngine, TreeMap::new,
+                        Collectors.mapping(bean -> bean.getImplClazz().name().toString(), Collectors.toList())))
+                .forEach((engine, classes) -> {
+                    if (classes.size() > 1) {
+                        throw new IllegalArgumentException("Found " + classes.size() + " transactional commit participants for the engine '"
+                                + engine + "' but only one is allowed: " + String.join(", ", classes));
+                    }
+                });
+
+        return List.of(UnremovableBeanBuildItem.beanTypes(DebeziumEngine.CommitParticipant.class));
+    }
+
+    private static boolean hasType(BeanInfo bean, DotName type) {
+        return bean.getTypes().stream().anyMatch(beanType -> beanType.name().equals(type));
+    }
+
+    private static String commitParticipantEngine(BeanInfo bean) {
+        return bean.getQualifier(DotName.createSimple(Engine.class.getName()))
+                .map(engine -> engine.value().asString())
+                .orElse(EngineManifest.DEFAULT.id());
     }
 
     private Optional<String> extractSourceConnector(Path path) {

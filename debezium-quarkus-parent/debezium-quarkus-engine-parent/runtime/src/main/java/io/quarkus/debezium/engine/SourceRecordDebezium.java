@@ -22,6 +22,7 @@ import io.debezium.embedded.Connect;
 import io.debezium.embedded.async.ConvertingAsyncEngineBuilderFactory;
 import io.debezium.engine.DebeziumEngine;
 import io.debezium.engine.DebeziumEngine.ChangeConsumer;
+import io.debezium.engine.DebeziumEngine.CommitParticipant;
 import io.debezium.engine.DebeziumEngine.Signaler;
 import io.debezium.runtime.Connector;
 import io.debezium.runtime.DebeziumStatus;
@@ -46,20 +47,23 @@ class SourceRecordDebezium extends RunnableDebezium {
                          Connector connector,
                          SourceRecordEventConsumer consumer,
                          EngineManifest engineManifest,
-                         List<ShutdownInvoker> shutdown) {
+                         List<ShutdownInvoker> shutdown,
+                         List<CommitParticipant> participants) {
         this.configuration = configuration;
         this.stateHandler = stateHandler;
         this.engineInstance = () -> {
             LOGGER.trace("Creating SourceRecordDebezium for engine {}", engineManifest);
-            return ShutdownInvokers.apply(DebeziumEngine.create(Connect.class, Connect.class, Connect.class, ConvertingAsyncEngineBuilderFactory.class.getName())
-                    .using(Configuration.empty()
-                            .withSystemProperties(Function.identity())
-                            .edit()
-                            .with(Configuration.from(configuration))
-                            .build().asProperties())
-                    .using(this.stateHandler.connectorCallback(engineManifest, this))
-                    .using(this.stateHandler.completionCallback(engineManifest, this))
-                    .notifying(consumer), shutdown)
+            return ShutdownInvokers
+                    .apply(CommitParticipants
+                            .using(DebeziumEngine.create(Connect.class, Connect.class, Connect.class, ConvertingAsyncEngineBuilderFactory.class.getName())
+                                    .using(Configuration.empty()
+                                            .withSystemProperties(Function.identity())
+                                            .edit()
+                                            .with(Configuration.from(configuration))
+                                            .build().asProperties())
+                                    .using(this.stateHandler.connectorCallback(engineManifest, this))
+                                    .using(this.stateHandler.completionCallback(engineManifest, this)), participants)
+                            .notifying(consumer), shutdown)
                     .build();
         };
         this.connector = connector;
@@ -71,22 +75,25 @@ class SourceRecordDebezium extends RunnableDebezium {
                          Connector connector,
                          StateHandler stateHandler,
                          EngineManifest engineManifest,
-                         List<ShutdownInvoker> shutdown) {
+                         List<ShutdownInvoker> shutdown,
+                         List<CommitParticipant> participants) {
         this.configuration = configuration;
         this.connector = connector;
         this.stateHandler = stateHandler;
         this.engineManifest = engineManifest;
         this.engineInstance = () -> {
             LOGGER.trace("Creating SourceRecordDebezium for engine {}", engineManifest);
-            return ShutdownInvokers.apply(DebeziumEngine.create(Connect.class, Connect.class, Connect.class, ConvertingAsyncEngineBuilderFactory.class.getName())
-                    .using(Configuration.empty()
-                            .withSystemProperties(Function.identity())
-                            .edit()
-                            .with(Configuration.from(configuration))
-                            .build().asProperties())
-                    .using(this.stateHandler.connectorCallback(engineManifest, this))
-                    .using(this.stateHandler.completionCallback(engineManifest, this))
-                    .notifying(batchConsumer), shutdown)
+            return ShutdownInvokers
+                    .apply(CommitParticipants
+                            .using(DebeziumEngine.create(Connect.class, Connect.class, Connect.class, ConvertingAsyncEngineBuilderFactory.class.getName())
+                                    .using(Configuration.empty()
+                                            .withSystemProperties(Function.identity())
+                                            .edit()
+                                            .with(Configuration.from(configuration))
+                                            .build().asProperties())
+                                    .using(this.stateHandler.connectorCallback(engineManifest, this))
+                                    .using(this.stateHandler.completionCallback(engineManifest, this)), participants)
+                            .notifying(batchConsumer), shutdown)
                     .build();
         };
     }
