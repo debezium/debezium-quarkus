@@ -39,22 +39,41 @@ jobs:
       - name: Check if pull request branch exists in debezium main repository
         id: branch
         env:
-          branch_name: ${{ github.head_ref }}
+          GH_TOKEN: ${{ github.token }}
+          BRANCH_NAME: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          curl --silent -X "GET" https://api.github.com/repos/debezium/debezium/pulls | jq '.[] | {branch: .head.ref}' | jq -r '.branch' >> SORTED_PULLS.txt
+          set -euo pipefail
 
-          while IFS=" " read -r BRANCH;
-          do
-            if grep -q "$branch_name" <<< "$BRANCH"; then
-              echo "BRANCH_FOUND=true" >> $GITHUB_OUTPUT
+          # Exact match on the branch name across all open core pull requests (paginated).
+          # A failing API call fails the step instead of silently falling back to the base branch.
+          pulls=$(gh api --paginate -X GET repos/debezium/debezium/pulls -f state=open -f sort=updated -f direction=desc -f per_page=100)
+          matches=$(jq -rs --arg branch "$BRANCH_NAME" \
+            '[.[][] | select(.head.ref == $branch and .head.repo != null)] | map("\(.head.repo.full_name) \(.head.sha) #\(.number)") | .[]' <<< "$pulls")
+
+          if [ -n "$matches" ]; then
+            match_count=$(wc -l <<< "$matches")
+            read -r core_repo core_sha core_pr <<< "$(head -n 1 <<< "$matches")"
+            echo "Found ${match_count} open core pull request(s) with branch ${BRANCH_NAME}"
+            if [ "$match_count" -gt 1 ]; then
+              echo "Multiple matches, using the most recently updated: ${core_pr}"
+              echo "$matches"
             fi
-          done < SORTED_PULLS.txt
+            echo "Building core from ${core_repo} at ${core_sha} (${core_pr})"
+            {
+              echo "BRANCH_FOUND=true"
+              echo "CORE_REPO=${core_repo}"
+              echo "CORE_SHA=${core_sha}"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "No open core pull request with branch ${BRANCH_NAME}; falling back to debezium/debezium at ${BASE_REF}"
+          fi
       - name: Checkout core repository with pull request branch
         if: ${{ steps.branch.outputs.BRANCH_FOUND == 'true' }}
         uses: actions/checkout@v7
         with:
-          repository: ${{ github.event.pull_request.user.login }}/debezium
-          ref: ${{ github.head_ref }}
+          repository: ${{ steps.branch.outputs.CORE_REPO }}
+          ref: ${{ steps.branch.outputs.CORE_SHA }}
           path: core
       - name: Checkout core repository with default base branch
         if: ${{ steps.branch.outputs.BRANCH_FOUND != 'true' }}
