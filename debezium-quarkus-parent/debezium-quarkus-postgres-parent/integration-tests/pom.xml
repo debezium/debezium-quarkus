@@ -143,7 +143,7 @@
                 <configuration>
                     <images>
                         <image>
-                            <name>quay.io/debezium/postgres:15</name>
+                            <name>quay.io/debezium/postgres:16</name>
                             <alias>postgres</alias>
                             <run>
                                 <ports>
@@ -162,7 +162,7 @@
                             </run>
                         </image>
                         <image>
-                            <name>quay.io/debezium/postgres:15</name>
+                            <name>quay.io/debezium/postgres:16</name>
                             <alias>postgres</alias>
                             <run>
                                 <ports>

@@ -30,7 +30,7 @@ import io.debezium.runtime.CapturingSchemaChange;
 import io.debezium.runtime.SchemaChange;
 import io.quarkus.debezium.testsuite.deployment.SuiteTags;
 import io.quarkus.debezium.testsuite.deployment.TestSuiteConfigurations;
-import io.quarkus.test.QuarkusUnitTest;
+import io.quarkus.test.QuarkusExtensionTest;
 
 /**
  * The schema changes emitted during the snapshot are delivered to the {@link CapturingSchemaChange} method and withheld
@@ -49,7 +49,7 @@ public class CapturingSchemaChangeTest {
     String dbKind;
 
     @RegisterExtension
-    static final QuarkusUnitTest setup = new QuarkusUnitTest()
+    static final QuarkusExtensionTest setup = new QuarkusExtensionTest()
             .withApplicationRoot((jar) -> jar.addClasses(SchemaChangeHandler.class))
             .withConfigurationResource("debezium-quarkus-testsuite.properties")
             .overrideConfigKey("quarkus.debezium.include.schema.changes", "true");
