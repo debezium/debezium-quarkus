@@ -23,6 +23,7 @@ import io.quarkus.debezium.testsuite.deployment.suite.DebeziumLifeCycleTest;
 import io.quarkus.debezium.testsuite.deployment.suite.DebeziumServerTest;
 import io.quarkus.debezium.testsuite.deployment.suite.HeartbeatTest;
 import io.quarkus.debezium.testsuite.deployment.suite.NotificationTest;
+import io.quarkus.debezium.testsuite.deployment.suite.OffsetsCommittedEventTest;
 import io.quarkus.debezium.testsuite.deployment.suite.PostProcessingTest;
 
 /**
@@ -55,7 +56,8 @@ import io.quarkus.debezium.testsuite.deployment.suite.PostProcessingTest;
  */
 @Suite
 @SelectClasses({ CapturingTest.class, CapturingFilterTest.class, CapturingFieldsFilterTest.class, CapturingFilterValidationTest.class, DebeziumLifeCycleTest.class,
-        HeartbeatTest.class, NotificationTest.class, PostProcessingTest.class, CapturingEventsFilterTest.class, DebeziumServerTest.class })
+        HeartbeatTest.class, NotificationTest.class, PostProcessingTest.class, CapturingEventsFilterTest.class, DebeziumServerTest.class,
+        OffsetsCommittedEventTest.class })
 @SuiteDisplayName("Nosql Debezium Extensions for Quarkus Test Suite")
 public interface QuarkusDebeziumNoSqlExtensionTestSuite {
 
